@@ -169,14 +169,16 @@
   /**
    * Telegram.WebApp.sendData() работает только при запуске Mini App
    * из KeyboardButton (ReplyKeyboardMarkup). Когда Mini App открыт через
-   * InlineKeyboardButton или прямую ссылку t.me/bot/app (появляется initData / query_id),
+   * InlineKeyboardButton или прямую ссылку t.me/bot/app (появляется query_id / chat_type),
    * Telegram игнорирует sendData() — в этом случае используем deep-link в бота.
    */
   function canUseSendData() {
     if (!inTG || typeof tg.sendData !== "function") return false;
-    var hasInitData = !!(tg.initData && tg.initData.length > 0);
     var hasQueryId = !!(tg.initDataUnsafe && tg.initDataUnsafe.query_id);
-    return !hasInitData && !hasQueryId;
+    if (hasQueryId) return false;
+    if (getQueryParam("mode") === "kb") return true;
+    var hasChatType = !!(tg.initDataUnsafe && tg.initDataUnsafe.chat_type);
+    return !hasChatType;
   }
 
   function buildDeepLink(startParam) {

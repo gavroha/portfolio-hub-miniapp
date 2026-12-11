@@ -428,9 +428,12 @@
     hi = roundTo(hi, step);
 
     return {
+      typeId: t.id,
       projectType: t.label,
       currency: state.currency,
+      moduleIds: Object.keys(state.calc.mods).filter(function (id) { return !!state.calc.mods[id]; }),
       modules: modLabels,
+      matId: mat.id,
       materials: mat.label,
       priceMin: lo,
       priceMax: hi,
@@ -597,6 +600,29 @@
     TG.sendPayload(payload, "case_" + c.case_id, summary);
   }
 
+  function buildCalcStartParam(est) {
+    var typeCodes = {
+      "site-bot": "sb",
+      "ai-bot": "ab",
+      miniapp: "ma",
+      landing: "ld",
+      "ai-video": "av"
+    };
+    var modLetters = {
+      ai: "a",
+      crm: "c",
+      pay: "p",
+      urgent: "u"
+    };
+    var tc = typeCodes[est.typeId] || "sb";
+    var cur = est.currency === "RUB" ? "R" : "B";
+    var mods = (est.moduleIds || [])
+      .map(function (id) { return modLetters[id] || ""; })
+      .join("") || "0";
+    var mat = est.matId === "help" ? "h" : "r";
+    return "calc_" + tc + "_" + cur + "_" + est.priceMin + "-" + est.priceMax + "_" + est.daysMin + "-" + est.daysMax + "_" + mods + "_" + mat;
+  }
+
   function submitCalculator() {
     var est = computeEstimate();
     var payload = {
@@ -620,7 +646,7 @@
       "Ориентир: " + formatNumber(est.priceMin) + "–" + formatNumber(est.priceMax) + " " + sign + " (" + est.daysMin + "–" + est.daysMax + " дн.)"
     ];
     if (est.note) lines.push("Детали: " + est.note);
-    TG.sendPayload(payload, "order", lines.join("\n"));
+    TG.sendPayload(payload, buildCalcStartParam(est), lines.join("\n"));
   }
 
   function submitAudit() {
