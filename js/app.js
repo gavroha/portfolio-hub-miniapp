@@ -38,6 +38,11 @@
     returnTab: "works",
     calcReturn: null,
     currency: loadSavedCurrency(),
+    lightbox: {
+      open: false,
+      items: [],
+      idx: 0
+    },
     calc: {
       type: "site-bot",
       mods: {},
@@ -112,13 +117,14 @@
     $$("[data-cur]").forEach(function (btn) {
       btn.setAttribute("aria-pressed", String(btn.getAttribute("data-cur") === state.currency));
     });
-    var factCur = $("#factCur");
-    if (factCur) factCur.textContent = state.currency;
     var totalCurLabel = $("#totalCurLabel");
     if (totalCurLabel) totalCurLabel.textContent = state.currency;
   }
 
   function syncHeroAndAudience() {
+    var titleEl = $("#tab-works-heading");
+    if (titleEl && CFG.heroTitle) titleEl.textContent = CFG.heroTitle;
+
     var audCfg = CFG.audiences[state.audience] || CFG.audiences.business;
     var lead = $("#heroLead");
     if (lead) lead.textContent = audCfg.lead;
@@ -126,12 +132,6 @@
     $$("[data-aud]").forEach(function (btn) {
       btn.setAttribute("aria-selected", String(btn.getAttribute("data-aud") === state.audience));
     });
-
-    var countEl = $("#factCount");
-    if (countEl) {
-      var n = CFG.cases.length;
-      countEl.textContent = n + " " + plural(n, ["работа", "работы", "работ"]);
-    }
   }
 
   function syncShelvesUI() {
@@ -145,7 +145,7 @@
     });
   }
 
-  function buildShotHtml(shot) {
+  function buildShotHtml(shot, caseId, idx) {
     var cls = shot.wide ? "shot shot-wide" : "shot";
     var inner;
     if (shot.ready && shot.src) {
@@ -157,9 +157,12 @@
           '<span class="media-placeholder-text">' + escapeHtml(shot.caption) + '</span>' +
         '</div>';
     }
+    var zoomAttrs = shot.ready && shot.src && caseId !== undefined
+      ? ' data-zoom-case="' + escapeHtml(caseId) + '" data-zoom-idx="' + idx + '" role="button" tabindex="0" aria-label="Увеличить: ' + escapeHtml(shot.caption) + '"'
+      : '';
     return (
       '<figure class="' + cls + '">' +
-        '<div class="shot-frame">' + inner + '</div>' +
+        '<div class="shot-frame"' + zoomAttrs + '>' + inner + '</div>' +
         '<figcaption>' + escapeHtml(shot.caption) + '</figcaption>' +
       '</figure>'
     );
@@ -203,16 +206,29 @@
     return media.video ? buildVideoHtml(media.video) : "";
   }
 
+  function buildReadyMediaHtml(media, caseId) {
+    if (!media) return "";
+    var readyShots = (media.shots || []).filter(function (s) { return s && s.ready && s.src; });
+    var readyVideos = [];
+    if (Array.isArray(media.videos) && media.videos.length) {
+      readyVideos = media.videos.filter(function (v) { return v && v.ready && v.src; });
+    } else if (media.video && media.video.ready && media.video.src) {
+      readyVideos = [media.video];
+    }
+    return (
+      readyShots.map(function (s, idx) { return buildShotHtml(s, caseId, idx); }).join("") +
+      readyVideos.map(buildVideoHtml).join("")
+    );
+  }
+
   function bindMediaEnhancements(container) {
     $$("img[data-fallback-label]", container).forEach(function (img) {
       img.addEventListener("error", function () {
-        var label = img.getAttribute("data-fallback-label") || "Превью";
-        var holder = document.createElement("div");
-        holder.className = "media-placeholder";
-        holder.innerHTML =
-          '<span class="media-placeholder-code">SCREEN</span>' +
-          '<span class="media-placeholder-text">' + escapeHtml(label) + '</span>';
-        if (img.parentNode) img.parentNode.replaceChild(holder, img);
+        var fig = img.closest("figure");
+        if (!fig) return;
+        var gallery = fig.parentNode;
+        fig.remove();
+        if (gallery && !gallery.children.length) gallery.remove();
       });
     });
 
@@ -237,6 +253,17 @@
     });
   }
 
+  function formatCaseMeta(c) {
+    if (c.cardMeta) return c.cardMeta;
+    var t = CFG.calculator.types.filter(function (it) { return it.id === c.calcType; })[0];
+    if (!t) return c.category || "";
+    var key = state.currency === "BYN" ? "byn" : "rub";
+    var sign = state.currency === "BYN" ? "BYN" : "₽";
+    var step = state.currency === "BYN" ? 10 : 500;
+    var lo = roundTo(t[key][0] * getPriceMultiplier(), step);
+    return "от " + formatNumber(lo) + " " + sign + " · " + t.days[0] + "–" + t.days[1] + " дн.";
+  }
+
   function renderCases() {
     var listEl = $("#caseList");
     if (!listEl) return;
@@ -251,33 +278,41 @@
     }
 
     var html = items.map(function (c) {
-      var shotsHtml = (c.media && c.media.shots ? c.media.shots : []).map(buildShotHtml).join("");
-      var videoHtml = buildVideosHtml(c.media);
-      var stackHtml = c.stack.map(function (s) { return "<li>" + escapeHtml(s) + "</li>"; }).join("");
+      var mediaHtml = buildReadyMediaHtml(c.media, c.case_id);
       var tagCls = c.live ? "tag tag-live" : "tag";
+      var badgeText = c.shortStatus || c.statusLabel;
 
-      var primaryAction = '<button type="button" class="btn btn-primary" data-want-case="' + escapeHtml(c.case_id) + '">Хочу похожий</button>';
-      var secondaryAction = c.liveUrl
-        ? '<button type="button" class="btn btn-ghost" data-live-url="' + escapeHtml(c.liveUrl) + '">Живое демо ↗</button>'
-        : '<button type="button" class="btn btn-ghost" data-open-case="' + escapeHtml(c.case_id) + '">Подробнее</button>';
+      var galleryBlock = mediaHtml
+        ? '<div class="gallery" aria-label="Скриншоты и видео">' + mediaHtml + '</div>'
+        : '';
+
+      var noteBlock = !mediaHtml && c.personalNote
+        ? '<p class="case-note">' + escapeHtml(c.personalNote) + '</p>'
+        : '';
+
+      var liveLinkHtml = c.liveUrl
+        ? '<button type="button" class="case-link" data-live-url="' + escapeHtml(c.liveUrl) + '">Демо ↗</button>'
+        : '';
 
       return (
-        '<article class="case-card" data-case-card="' + escapeHtml(c.case_id) + '">' +
+        '<article class="case-card case-card-interactive" data-case-card="' + escapeHtml(c.case_id) + '" data-open-case="' + escapeHtml(c.case_id) + '">' +
           '<div class="case-head">' +
             '<span class="case-idx">№ ' + escapeHtml(c.num) + '</span>' +
             '<span>' + escapeHtml(c.category) + '</span>' +
-            '<span class="' + tagCls + '">' + escapeHtml(c.statusLabel) + '</span>' +
+            '<span class="' + tagCls + '">' + escapeHtml(badgeText) + '</span>' +
           '</div>' +
           '<div class="case-body">' +
-            '<h2 class="case-title"><button type="button" class="case-title-btn" data-open-case="' + escapeHtml(c.case_id) + '">' + escapeHtml(c.title) + '</button></h2>' +
+            '<h2 class="case-title">' + escapeHtml(c.title) + '</h2>' +
             '<p class="case-sub">' + escapeHtml(c.subtitle) + '</p>' +
-            '<div class="gallery" aria-label="Скриншоты и видео">' + shotsHtml + videoHtml + '</div>' +
-            '<div class="ba">' +
-              '<div class="ba-row before"><span class="ba-label">Было</span><p>' + escapeHtml(c.before) + '</p></div>' +
-              '<div class="ba-row after"><span class="ba-label">Стало</span><p>' + escapeHtml(c.after) + '</p></div>' +
-              '<div class="ba-row"><span class="ba-label">Стек</span><ul class="stack">' + stackHtml + '</ul></div>' +
+            galleryBlock +
+            noteBlock +
+            '<div class="case-foot">' +
+              '<span class="case-meta">' + escapeHtml(formatCaseMeta(c)) + '</span>' +
+              '<div class="case-foot-right">' +
+                liveLinkHtml +
+                '<span class="case-open-hint">Открыть →</span>' +
+              '</div>' +
             '</div>' +
-            '<div class="case-actions">' + secondaryAction + primaryAction + '</div>' +
           '</div>' +
         '</article>'
       );
@@ -301,14 +336,21 @@
       return;
     }
 
-    var shotsHtml = (c.media && c.media.shots ? c.media.shots : []).map(buildShotHtml).join("");
-    var videoHtml = buildVideosHtml(c.media);
-    var stackHtml = c.stack.map(function (s) { return "<li>" + escapeHtml(s) + "</li>"; }).join("");
+    var mediaHtml = buildReadyMediaHtml(c.media, c.case_id);
     var detailsHtml = (c.details || []).map(function (d) { return "<li>" + escapeHtml(d) + "</li>"; }).join("");
     var tagCls = c.live ? "tag tag-live" : "tag";
+    var badgeText = c.shortStatus || c.statusLabel;
 
     var liveBtnHtml = c.liveUrl
       ? '<button type="button" class="btn btn-ghost" data-live-url="' + escapeHtml(c.liveUrl) + '">Открыть живое демо ↗</button>'
+      : '';
+
+    var galleryBlock = mediaHtml
+      ? '<div class="gallery" aria-label="Скриншоты и видео">' + mediaHtml + '</div>'
+      : '';
+
+    var noteBlock = c.personalNote
+      ? '<p class="author-note">' + escapeHtml(c.personalNote) + '</p>'
       : '';
 
     el.innerHTML =
@@ -321,24 +363,21 @@
           '<div class="case-head">' +
             '<span class="case-idx">№ ' + escapeHtml(c.num) + '</span>' +
             '<span>' + escapeHtml(c.category) + '</span>' +
-            '<span class="' + tagCls + '">' + escapeHtml(c.statusLabel) + '</span>' +
+            '<span class="' + tagCls + '">' + escapeHtml(badgeText) + '</span>' +
           '</div>' +
           '<div class="case-body">' +
-            '<h2 class="case-title"><button type="button" class="case-title-btn" data-open-case="' + escapeHtml(c.case_id) + '">' + escapeHtml(c.title) + '</button></h2>' +
+            '<h2 class="case-title">' + escapeHtml(c.title) + '</h2>' +
             '<p class="case-sub">' + escapeHtml(c.subtitle) + '</p>' +
-            '<div class="gallery" aria-label="Скриншоты и видео">' + shotsHtml + videoHtml + '</div>' +
+            galleryBlock +
+            noteBlock +
             '<div class="ba">' +
-              '<div class="ba-row before"><span class="ba-label">Было</span><p>' + escapeHtml(c.before) + '</p></div>' +
-              '<div class="ba-row after"><span class="ba-label">Стало</span><p>' + escapeHtml(c.after) + '</p></div>' +
-              '<div class="ba-row"><span class="ba-label">Стек</span><ul class="stack">' + stackHtml + '</ul></div>' +
+              '<div class="ba-row before"><span class="ba-label">Задача</span><p>' + escapeHtml(c.before) + '</p></div>' +
+              '<div class="ba-row after"><span class="ba-label">Итог</span><p>' + escapeHtml(c.after) + '</p></div>' +
             '</div>' +
-            (detailsHtml ? '<div class="detail-list"><div class="detail-list-title">Что реализовано</div><ul>' + detailsHtml + '</ul></div>' : '') +
+            (detailsHtml ? '<div class="detail-list"><div class="detail-list-title">Что внутри</div><ul>' + detailsHtml + '</ul></div>' : '') +
             '<div class="case-actions' + (liveBtnHtml ? '' : ' single') + '">' +
               liveBtnHtml +
               '<button type="button" class="btn btn-ghost" data-calc-from-case="' + escapeHtml(c.calcType || "site-bot") + '">Посчитать в калькуляторе</button>' +
-            '</div>' +
-            '<div class="case-actions single" style="margin-top:8px">' +
-              '<button type="button" class="btn btn-primary" data-want-case="' + escapeHtml(c.case_id) + '">Хочу похожий проект</button>' +
             '</div>' +
           '</div>' +
         '</article>' +
@@ -475,6 +514,9 @@
     var summary = est.parts.join(", ");
     $("#totalList").innerHTML = "<b>Состав:</b> " + escapeHtml(summary.charAt(0).toUpperCase() + summary.slice(1)) + ".";
     syncCurrencyUI();
+    if (state.tab === "calc" && !state.activeCaseId) {
+      syncChromeButtons();
+    }
   }
 
   function formatServicePrice(srv, currency) {
@@ -525,30 +567,25 @@
 
     listEl.innerHTML = CFG.services.map(function (srv) {
       var highlight = srv.audienceMatch && srv.audienceMatch === state.audience;
-      var badgeText = highlight ? "Рекомендовано для вашей ниши" : srv.badge;
+      var metaLabel = highlight ? "Для вашей ниши" : srv.badge;
       var priceText = formatServicePrice(srv, state.currency);
-      var actionsHtml = srv.calcType
-        ? '<div class="service-actions">' +
-            '<button type="button" class="btn btn-ghost" data-srv-order>Заказать в боте</button>' +
-            '<button type="button" class="btn btn-primary" data-srv-calc="' + escapeHtml(srv.calcType) + '">Рассчитать</button>' +
-          '</div>'
-        : '<div class="service-actions single">' +
-            '<button type="button" class="btn btn-primary" data-srv-order>Обсудить сопровождение</button>' +
-          '</div>';
+      var actionHtml = srv.calcType
+        ? '<button type="button" class="service-row-action" data-srv-calc="' + escapeHtml(srv.calcType) + '">Посчитать в калькуляторе →</button>'
+        : '<button type="button" class="service-row-action" data-srv-order>Обсудить в боте →</button>';
 
       return (
-        '<article class="service-card' + (highlight ? ' is-highlighted' : '') + '">' +
-          '<div class="service-top">' +
-            '<span class="service-badge">' + escapeHtml(badgeText) + '</span>' +
-            '<span class="service-days">' + escapeHtml(srv.days) + '</span>' +
+        '<article class="service-row' + (highlight ? ' is-highlighted' : '') + '">' +
+          '<div class="service-row-top">' +
+            '<h3 class="service-row-title">' + escapeHtml(srv.title) + '</h3>' +
+            '<strong class="service-row-price">' + escapeHtml(priceText) + '</strong>' +
           '</div>' +
-          '<h3 class="service-title">' + escapeHtml(srv.title) + '</h3>' +
-          '<p class="service-desc">' + escapeHtml(srv.desc) + '</p>' +
-          '<div class="service-price">' +
-            '<strong>' + escapeHtml(priceText) + '</strong>' +
-            '<span>ориентировочно</span>' +
+          '<div class="service-row-meta">' +
+            '<span>' + escapeHtml(srv.days) + '</span>' +
+            '<span>·</span>' +
+            '<span' + (highlight ? ' class="is-match"' : '') + '>' + escapeHtml(metaLabel) + '</span>' +
           '</div>' +
-          actionsHtml +
+          '<p class="service-row-desc">' + escapeHtml(srv.desc) + '</p>' +
+          actionHtml +
         '</article>'
       );
     }).join("");
@@ -556,6 +593,28 @@
 
   /* ---------- Подход ---------- */
   function renderAbout() {
+    var meEl = $("#aboutMeBox");
+    var me = CFG.aboutMe;
+    if (meEl) {
+      if (!me || (!me.text && !me.status)) {
+        meEl.hidden = true;
+        meEl.innerHTML = "";
+      } else {
+        meEl.hidden = false;
+        var photoHtml = me.photo
+          ? '<img class="about-me-photo" src="' + escapeHtml(me.photo) + '" alt="Алексей" loading="lazy" decoding="async">'
+          : '';
+        meEl.innerHTML =
+          '<div class="about-me-head">' +
+            photoHtml +
+            '<div class="about-me-meta">' +
+              (me.status ? '<div class="about-me-status"><span class="alive-dot" aria-hidden="true"></span><span>' + escapeHtml(me.status) + '</span></div>' : '') +
+            '</div>' +
+          '</div>' +
+          (me.text ? '<p class="about-me-text">' + escapeHtml(me.text) + '</p>' : '');
+      }
+    }
+
     var stepsEl = $("#approachSteps");
     if (stepsEl) {
       stepsEl.innerHTML = CFG.approach.steps.map(function (s) {
@@ -682,6 +741,63 @@
     TG.showToast("Ссылка на бота ещё не указана в js/config.js (botUsername).");
   }
 
+  /* ---------- Лайтбокс скриншотов ---------- */
+  function renderLightbox() {
+    var box = $("#lightbox");
+    if (!box) return;
+    if (!state.lightbox.open || !state.lightbox.items.length) {
+      box.hidden = true;
+      return;
+    }
+    var item = state.lightbox.items[state.lightbox.idx];
+    var total = state.lightbox.items.length;
+    var img = $("#lightboxImg");
+    if (img) {
+      img.src = item.src;
+      img.alt = item.alt || item.caption || "";
+    }
+    var counter = $("#lightboxCounter");
+    if (counter) counter.textContent = (state.lightbox.idx + 1) + " / " + total;
+    var cap = $("#lightboxCap");
+    if (cap) cap.textContent = item.caption || "";
+    var prev = $("#lightboxPrev");
+    var next = $("#lightboxNext");
+    if (prev) prev.hidden = total < 2;
+    if (next) next.hidden = total < 2;
+    box.hidden = false;
+  }
+
+  function openLightbox(caseId, idx) {
+    var c = findCase(caseId);
+    if (!c || !c.media || !c.media.shots) return;
+    var readyShots = c.media.shots.filter(function (s) { return s && s.ready && s.src; });
+    if (!readyShots.length) return;
+    var safeIdx = Math.max(0, Math.min(Number(idx) || 0, readyShots.length - 1));
+    state.lightbox.open = true;
+    state.lightbox.items = readyShots;
+    state.lightbox.idx = safeIdx;
+    renderLightbox();
+    TG.setBackButton({ visible: true, onClick: closeLightbox });
+    TG.haptic("light");
+  }
+
+  function stepLightbox(delta) {
+    if (!state.lightbox.open || state.lightbox.items.length < 2) return;
+    var n = state.lightbox.items.length;
+    state.lightbox.idx = (state.lightbox.idx + delta + n) % n;
+    renderLightbox();
+    TG.haptic("select");
+  }
+
+  function closeLightbox() {
+    if (!state.lightbox.open) return;
+    state.lightbox.open = false;
+    state.lightbox.items = [];
+    renderLightbox();
+    syncChromeButtons();
+    TG.haptic("light");
+  }
+
   /* ---------- Переключение экранов ---------- */
   function openCaseDetail(caseId) {
     state.activeCaseId = caseId;
@@ -748,8 +864,10 @@
     }
 
     if (state.tab === "calc") {
+      var est = computeEstimate();
+      var sign = est.currency === "BYN" ? "BYN" : "₽";
       TG.setMainButton({
-        text: "Отправить расчёт Алексею",
+        text: "Отправить расчёт · " + formatNumber(est.priceMin) + "–" + formatNumber(est.priceMax) + " " + sign,
         visible: true,
         onClick: submitCalculator
       });
@@ -815,18 +933,9 @@
         saveCurrency(state.currency);
         TG.haptic("select");
         syncCurrencyUI();
+        if (state.tab === "works" && !state.activeCaseId) renderCases();
         if (state.tab === "calc") renderCalculator();
         if (state.tab === "services") renderServices();
-      });
-    });
-
-    $$("[data-aud]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        state.audience = btn.getAttribute("data-aud");
-        TG.haptic("select");
-        syncHeroAndAudience();
-        renderCases();
-        renderServices();
       });
     });
 
@@ -840,6 +949,22 @@
     });
 
     document.addEventListener("click", function (e) {
+      var zoomEl = e.target.closest("[data-zoom-case]");
+      if (zoomEl) {
+        openLightbox(zoomEl.getAttribute("data-zoom-case"), zoomEl.getAttribute("data-zoom-idx"));
+        return;
+      }
+
+      var liveBtn = e.target.closest("[data-live-url]");
+      if (liveBtn) {
+        TG.openExternal(liveBtn.getAttribute("data-live-url"));
+        return;
+      }
+
+      if (e.target.closest("video, [data-play-video]")) {
+        return;
+      }
+
       var wantBtn = e.target.closest("[data-want-case]");
       if (wantBtn) {
         submitCase(wantBtn.getAttribute("data-want-case"));
@@ -849,12 +974,6 @@
       var openBtn = e.target.closest("[data-open-case]");
       if (openBtn) {
         openCaseDetail(openBtn.getAttribute("data-open-case"));
-        return;
-      }
-
-      var liveBtn = e.target.closest("[data-live-url]");
-      if (liveBtn) {
-        TG.openExternal(liveBtn.getAttribute("data-live-url"));
         return;
       }
 
@@ -918,6 +1037,47 @@
     $("#aboutOrderBtn").addEventListener("click", openOrderDeepLink);
     $("#aboutShareBtn").addEventListener("click", TG.shareCard);
     $("#shareBtn").addEventListener("click", TG.shareCard);
+
+    var lbClose = $("#lightboxClose");
+    var lbPrev = $("#lightboxPrev");
+    var lbNext = $("#lightboxNext");
+    var lbStage = $("#lightboxStage");
+    if (lbClose) lbClose.addEventListener("click", closeLightbox);
+    if (lbPrev) lbPrev.addEventListener("click", function () { stepLightbox(-1); });
+    if (lbNext) lbNext.addEventListener("click", function () { stepLightbox(1); });
+    if (lbStage) {
+      lbStage.addEventListener("click", function (e) {
+        if (e.target === lbStage) closeLightbox();
+      });
+      var touchX = null;
+      lbStage.addEventListener("touchstart", function (e) {
+        if (e.changedTouches && e.changedTouches[0]) touchX = e.changedTouches[0].clientX;
+      }, { passive: true });
+      lbStage.addEventListener("touchend", function (e) {
+        if (touchX === null || !e.changedTouches || !e.changedTouches[0]) return;
+        var dx = e.changedTouches[0].clientX - touchX;
+        touchX = null;
+        if (Math.abs(dx) > 40) stepLightbox(dx < 0 ? 1 : -1);
+      }, { passive: true });
+    }
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && state.lightbox.open) {
+        closeLightbox();
+        return;
+      }
+      if (e.key === "ArrowLeft" && state.lightbox.open) {
+        stepLightbox(-1);
+        return;
+      }
+      if (e.key === "ArrowRight" && state.lightbox.open) {
+        stepLightbox(1);
+        return;
+      }
+      if ((e.key === "Enter" || e.key === " ") && e.target && e.target.hasAttribute("data-zoom-case")) {
+        e.preventDefault();
+        openLightbox(e.target.getAttribute("data-zoom-case"), e.target.getAttribute("data-zoom-idx"));
+      }
+    });
   }
 
   function boot() {

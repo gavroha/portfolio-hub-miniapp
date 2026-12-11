@@ -10,28 +10,21 @@
 <meta name="theme-color" content="#FAFAFA">
 <title>Алексей — цифровые системы для экспертов и бизнеса</title>
 <!-- Telegram Web App SDK строго до собственных скриптов -->
-<script src="https://telegram.org/js/telegram-web-app.js?v=202612111457"></script>
+<script src="https://telegram.org/js/telegram-web-app.js?v=202612111606"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Onest:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="css/styles.css?v=202612111457">
+<link rel="stylesheet" href="css/styles.css?v=202612111606">
 </head>
 <body>
 <div class="stage">
   <div class="app" id="app">
     <header class="topbar">
-      <div class="brand">
-        <div class="avatar" aria-hidden="true">А</div>
-        <div class="brand-text">
-          <div class="brand-name">Алексей</div>
-          <div class="brand-sub">Онлайн · РБ</div>
-        </div>
+      <div class="cur-mini" role="group" aria-label="Валюта">
+        <button type="button" data-cur="BYN" aria-pressed="true">BYN</button>
+        <button type="button" data-cur="RUB" aria-pressed="false">RUB</button>
       </div>
       <div class="top-actions">
-        <div class="cur-mini" role="group" aria-label="Валюта">
-          <button type="button" data-cur="BYN" aria-pressed="true">BYN</button>
-          <button type="button" data-cur="RUB" aria-pressed="false">RUB</button>
-        </div>
         <button type="button" class="icon-btn icon-sq" id="themeToggle" title="Переключить тему" aria-label="Переключить светлую или тёмную тему">◐</button>
         <button type="button" class="icon-btn" id="shareBtn" title="Поделиться визиткой" aria-label="Поделиться визиткой">Поделиться</button>
       </div>
@@ -48,17 +41,8 @@
       <!-- Вкладка 1: Работы -->
       <section class="panel" id="panel-works" role="tabpanel" aria-labelledby="tab-works-heading">
         <div class="hero">
-          <h1 class="hero-title" id="tab-works-heading">Цифровые системы для экспертов и бизнеса</h1>
+          <h1 class="hero-title" id="tab-works-heading">Сайты, боты и Mini Apps — спокойные и понятные</h1>
           <p class="hero-lead" id="heroLead"></p>
-          <dl class="facts">
-            <div><dt>В витрине</dt><dd id="factCount">7 работ</dd></div>
-            <div><dt>Отвечаю</dt><dd>10:00–21:00</dd></div>
-            <div><dt>Валюта</dt><dd id="factCur">BYN</dd></div>
-          </dl>
-          <div class="aud" role="tablist" aria-label="Ракурс витрины">
-            <button type="button" role="tab" data-aud="business" aria-selected="true">Бизнесу и блогам</button>
-            <button type="button" role="tab" data-aud="psy" aria-selected="false">Экспертам и психологам</button>
-          </div>
         </div>
 
         <div class="shelves" role="tablist" aria-label="Полки работ">
@@ -82,10 +66,6 @@
           <div>
             <div class="sec-kicker">Предварительная смета</div>
             <h2 class="sec-title">Соберите свой проект</h2>
-          </div>
-          <div class="cur-mini" role="group" aria-label="Валюта расчёта">
-            <button type="button" data-cur="BYN" aria-pressed="true">BYN</button>
-            <button type="button" data-cur="RUB" aria-pressed="false">RUB</button>
           </div>
         </div>
 
@@ -129,25 +109,21 @@
             <div class="sec-kicker">Форматы работы</div>
             <h2 class="sec-title">Услуги и ориентиры</h2>
           </div>
-          <div class="cur-mini" role="group" aria-label="Валюта прайса">
-            <button type="button" data-cur="BYN" aria-pressed="true">BYN</button>
-            <button type="button" data-cur="RUB" aria-pressed="false">RUB</button>
-          </div>
         </div>
-        <p class="sec-desc">Цены ориентировочные. Выберите подходящий пакет, чтобы перенести его в калькулятор или обсудить в боте.</p>
         <div class="pricing-banner" id="servicesPricingBanner" hidden></div>
-        <div class="service-list" id="serviceList"></div>
+        <div class="service-sheet" id="serviceList"></div>
       </section>
 
       <!-- Вкладка 4: Подход и мини-разбор -->
       <section class="panel" id="panel-about" role="tabpanel" hidden>
         <div class="sec-head">
           <div>
-            <div class="sec-kicker">Процесс и границы</div>
-            <h2 class="sec-title">Как я работаю</h2>
+            <div class="sec-kicker">Обо мне и процесс</div>
+            <h2 class="sec-title">Как мы будем работать</h2>
           </div>
         </div>
 
+        <div class="about-me" id="aboutMeBox" hidden></div>
         <ol class="steps-list" id="approachSteps"></ol>
 
         <div class="block-box">
@@ -159,7 +135,7 @@
         <div class="block-box" id="auditBox">
           <div class="block-kicker">Бесплатно · 5 минут</div>
           <h3 class="block-title">Мини-разбор вашего сайта или бота</h3>
-          <p class="block-desc">Оставьте ссылку — посмотрю глазами разработчика и верну 2–3 конкретные точки, где теряются заявки или можно упростить путь клиента.</p>
+          <p class="block-desc">Пришлите ссылку — за 5 минут посмотрю и напишу 2–3 конкретные правки, где теряются заявки или можно упростить путь клиента.</p>
           <label class="field-label" for="auditLink">Ссылка на сайт, бот или профиль</label>
           <input class="field-input" id="auditLink" type="url" maxlength="400" placeholder="https://... или @username">
           <label class="field-label" for="auditGoal">На что обратить внимание <span class="opt">(необязательно)</span></label>
@@ -181,11 +157,6 @@
       </section>
     </main>
 
-    <footer class="foot">
-      <span>Алексей · Беларусь · онлайн</span>
-      <button type="button" class="foot-link" id="footLooksBtn" hidden>Демо</button>
-    </footer>
-
     <!-- Нижняя кнопка вне Telegram; внутри Telegram используется родная MainButton -->
     <div class="mb" id="mbWrap">
       <button type="button" id="mbBtn">Отправить расчёт Алексею</button>
@@ -193,10 +164,25 @@
   </div>
 </div>
 
+<div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Просмотр скриншота">
+  <div class="lightbox-bar">
+    <span class="lightbox-counter" id="lightboxCounter"></span>
+    <button type="button" class="lightbox-close" id="lightboxClose" aria-label="Закрыть">✕</button>
+  </div>
+  <div class="lightbox-stage" id="lightboxStage">
+    <img class="lightbox-img" id="lightboxImg" alt="">
+  </div>
+  <div class="lightbox-foot">
+    <button type="button" class="lightbox-nav" id="lightboxPrev" aria-label="Предыдущий скриншот">←</button>
+    <span class="lightbox-cap" id="lightboxCap"></span>
+    <button type="button" class="lightbox-nav" id="lightboxNext" aria-label="Следующий скриншот">→</button>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/config.js?v=202612111457"></script>
-<script src="js/telegram.js?v=202612111457"></script>
-<script src="js/app.js?v=202612111457"></script>
+<script src="js/config.js?v=202612111606"></script>
+<script src="js/telegram.js?v=202612111606"></script>
+<script src="js/app.js?v=202612111606"></script>
 </body>
 </html>
