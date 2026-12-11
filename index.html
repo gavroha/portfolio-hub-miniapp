@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta http-equiv="Cache-Control" content="no-store, max-age=0, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta name="theme-color" content="#FAFAFA">
+<title>Алексей — цифровые системы для экспертов и бизнеса</title>
+<!-- Telegram Web App SDK строго до собственных скриптов -->
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Onest:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="css/styles.css?v=1">
+</head>
+<body>
+<div class="stage">
+  <div class="app" id="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="avatar" aria-hidden="true">А</div>
+        <div class="brand-text">
+          <div class="brand-name">Алексей</div>
+          <div class="brand-sub">Онлайн · РБ</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <div class="cur-mini" role="group" aria-label="Валюта">
+          <button type="button" data-cur="BYN" aria-pressed="true">BYN</button>
+          <button type="button" data-cur="RUB" aria-pressed="false">RUB</button>
+        </div>
+        <button type="button" class="icon-btn icon-sq" id="themeToggle" title="Переключить тему" aria-label="Переключить светлую или тёмную тему">◐</button>
+        <button type="button" class="icon-btn" id="shareBtn" title="Поделиться визиткой" aria-label="Поделиться визиткой">Поделиться</button>
+      </div>
+    </header>
+
+    <nav class="tabs" id="mainTabs" role="tablist" aria-label="Разделы витрины">
+      <button type="button" class="tab-btn" role="tab" data-tab="works" aria-selected="true">Работы</button>
+      <button type="button" class="tab-btn" role="tab" data-tab="calc" aria-selected="false">Калькулятор</button>
+      <button type="button" class="tab-btn" role="tab" data-tab="services" aria-selected="false">Услуги</button>
+      <button type="button" class="tab-btn" role="tab" data-tab="about" aria-selected="false">Подход</button>
+    </nav>
+
+    <main class="content" id="mainContent">
+      <!-- Вкладка 1: Работы -->
+      <section class="panel" id="panel-works" role="tabpanel" aria-labelledby="tab-works-heading">
+        <div class="hero">
+          <h1 class="hero-title" id="tab-works-heading">Цифровые системы для экспертов и бизнеса</h1>
+          <p class="hero-lead" id="heroLead"></p>
+          <dl class="facts">
+            <div><dt>В витрине</dt><dd id="factCount">7 работ</dd></div>
+            <div><dt>Отвечаю</dt><dd>10:00–21:00</dd></div>
+            <div><dt>Валюта</dt><dd id="factCur">BYN</dd></div>
+          </dl>
+          <div class="aud" role="tablist" aria-label="Ракурс витрины">
+            <button type="button" role="tab" data-aud="business" aria-selected="true">Бизнесу и блогам</button>
+            <button type="button" role="tab" data-aud="psy" aria-selected="false">Экспертам и психологам</button>
+          </div>
+        </div>
+
+        <div class="shelves" role="tablist" aria-label="Полки работ">
+          <button type="button" class="shelf" role="tab" data-shelf="business" aria-selected="true">Для бизнеса<span class="cnt" data-shelf-cnt="business">4</span></button>
+          <button type="button" class="shelf" role="tab" data-shelf="video" aria-selected="false">AI-видео<span class="cnt" data-shelf-cnt="video">1</span></button>
+          <button type="button" class="shelf" role="tab" data-shelf="special" aria-selected="false">Спецпроекты<span class="cnt" data-shelf-cnt="special">2</span></button>
+        </div>
+
+        <div class="case-list" id="caseList"></div>
+      </section>
+
+      <!-- Детальная карточка кейса -->
+      <section class="panel" id="panel-case" hidden aria-live="polite"></section>
+
+      <!-- Вкладка 2: Калькулятор -->
+      <section class="panel" id="panel-calc" role="tabpanel" hidden>
+        <div class="back-bar" id="calcBackBar" hidden>
+          <button type="button" class="back-btn" id="calcBackBtn">← Назад</button>
+        </div>
+        <div class="sec-head">
+          <div>
+            <div class="sec-kicker">Предварительная смета</div>
+            <h2 class="sec-title">Соберите свой проект</h2>
+          </div>
+          <div class="cur-mini" role="group" aria-label="Валюта расчёта">
+            <button type="button" data-cur="BYN" aria-pressed="true">BYN</button>
+            <button type="button" data-cur="RUB" aria-pressed="false">RUB</button>
+          </div>
+        </div>
+
+        <fieldset class="calc-group">
+          <legend><span class="step">1/4</span>Что нужно сделать</legend>
+          <div class="chips" id="typeChips"></div>
+        </fieldset>
+
+        <fieldset class="calc-group">
+          <legend><span class="step">2/4</span>Нужные модули</legend>
+          <div class="chips" id="modChips"></div>
+        </fieldset>
+
+        <fieldset class="calc-group">
+          <legend><span class="step">3/4</span>Тексты и материалы</legend>
+          <div class="chips" id="matChips"></div>
+        </fieldset>
+
+        <fieldset class="calc-group">
+          <legend><span class="step">4/4</span>Коротко о задаче <span class="opt">(необязательно)</span></legend>
+          <textarea class="field-input" id="calcNote" rows="2" maxlength="500" placeholder="Ниша, ссылка на текущий сайт/бота или важные детали"></textarea>
+        </fieldset>
+
+        <div class="total" aria-live="polite">
+          <div class="total-top">
+            <span>Ориентир</span>
+            <span id="totalCurLabel">BYN</span>
+          </div>
+          <div class="total-sum" id="totalSum"></div>
+          <div class="total-days" id="totalDays"></div>
+          <p class="total-list" id="totalList"></p>
+        </div>
+        <div class="pricing-banner" id="calcPricingBanner" hidden></div>
+        <p class="calc-note">Вилки и сроки ориентировочные — итоговую оценку назову после обсуждения задачи.</p>
+      </section>
+
+      <!-- Вкладка 3: Услуги и цены -->
+      <section class="panel" id="panel-services" role="tabpanel" hidden>
+        <div class="sec-head">
+          <div>
+            <div class="sec-kicker">Форматы работы</div>
+            <h2 class="sec-title">Услуги и ориентиры</h2>
+          </div>
+          <div class="cur-mini" role="group" aria-label="Валюта прайса">
+            <button type="button" data-cur="BYN" aria-pressed="true">BYN</button>
+            <button type="button" data-cur="RUB" aria-pressed="false">RUB</button>
+          </div>
+        </div>
+        <p class="sec-desc">Цены ориентировочные. Выберите подходящий пакет, чтобы перенести его в калькулятор или обсудить в боте.</p>
+        <div class="pricing-banner" id="servicesPricingBanner" hidden></div>
+        <div class="service-list" id="serviceList"></div>
+      </section>
+
+      <!-- Вкладка 4: Подход и мини-разбор -->
+      <section class="panel" id="panel-about" role="tabpanel" hidden>
+        <div class="sec-head">
+          <div>
+            <div class="sec-kicker">Процесс и границы</div>
+            <h2 class="sec-title">Как я работаю</h2>
+          </div>
+        </div>
+
+        <ol class="steps-list" id="approachSteps"></ol>
+
+        <div class="block-box">
+          <div class="block-kicker">Честные границы</div>
+          <h3 class="block-title">С чем я НЕ работаю</h3>
+          <ul class="bullet-list" id="boundariesList"></ul>
+        </div>
+
+        <div class="block-box" id="auditBox">
+          <div class="block-kicker">Бесплатно · 5 минут</div>
+          <h3 class="block-title">Мини-разбор вашего сайта или бота</h3>
+          <p class="block-desc">Оставьте ссылку — посмотрю глазами разработчика и верну 2–3 конкретные точки, где теряются заявки или можно упростить путь клиента.</p>
+          <label class="field-label" for="auditLink">Ссылка на сайт, бот или профиль</label>
+          <input class="field-input" id="auditLink" type="url" maxlength="400" placeholder="https://... или @username">
+          <label class="field-label" for="auditGoal">На что обратить внимание <span class="opt">(необязательно)</span></label>
+          <input class="field-input" id="auditGoal" type="text" maxlength="400" placeholder="Например: мало заявок с мобильного">
+          <div class="audit-actions">
+            <button type="button" class="btn btn-primary" id="auditSubmitBtn">Отправить на разбор</button>
+          </div>
+        </div>
+
+        <div class="block-box">
+          <div class="block-kicker">Частые вопросы</div>
+          <div class="faq-list" id="faqList"></div>
+        </div>
+
+        <div class="about-actions">
+          <button type="button" class="btn btn-primary" id="aboutOrderBtn">Оформить заказ</button>
+          <button type="button" class="btn btn-ghost" id="aboutShareBtn">Поделиться визиткой</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <span>Алексей · Беларусь · онлайн</span>
+      <button type="button" class="foot-link" id="footLooksBtn" hidden>Демо</button>
+    </footer>
+
+    <!-- Нижняя кнопка вне Telegram; внутри Telegram используется родная MainButton -->
+    <div class="mb" id="mbWrap">
+      <button type="button" id="mbBtn">Отправить расчёт Алексею</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/config.js?v=1"></script>
+<script src="js/telegram.js?v=1"></script>
+<script src="js/app.js?v=1"></script>
+</body>
+</html>
