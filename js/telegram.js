@@ -96,9 +96,9 @@
       themeBtn.setAttribute("aria-label", label);
     }
 
-    var bg = cssVar("--bg") || (normalized === "dark" ? "#0A0A0A" : "#FAFAFA");
-    var accent = cssVar("--accent") || (normalized === "dark" ? "#EDEDED" : "#0A0A0A");
-    var accentInk = cssVar("--accent-ink") || (normalized === "dark" ? "#0A0A0A" : "#FFFFFF");
+    var bg = cssVar("--bg") || (normalized === "dark" ? "#0B0B0A" : "#F1F1EE");
+    var accent = cssVar("--accent") || (normalized === "dark" ? "#F2F2EE" : "#0B0B0A");
+    var accentInk = cssVar("--accent-ink") || (normalized === "dark" ? "#0B0B0A" : "#FFFFFF");
 
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", bg);
@@ -302,17 +302,32 @@
     showToast("Ссылка на визитку скопирована.");
   }
 
+  function syncViewportHeight() {
+    if (!inTG) return;
+    try {
+      var h = Number(tg.viewportStableHeight);
+      if (isFinite(h) && h > 200) {
+        root.style.setProperty("--tg-viewport-stable-height", Math.round(h) + "px");
+      }
+    } catch (e) {}
+  }
+
   function init() {
     if (inTG) {
       root.classList.add("in-tg");
       try {
         tg.ready();
         tg.expand();
+        if (typeof tg.disableVerticalSwipes === "function") {
+          tg.disableVerticalSwipes();
+        }
       } catch (e) {}
+      syncViewportHeight();
       if (typeof tg.onEvent === "function") {
         tg.onEvent("themeChanged", function () {
           applyTheme(detectInitialTheme(), false);
         });
+        tg.onEvent("viewportChanged", syncViewportHeight);
       }
     }
 
