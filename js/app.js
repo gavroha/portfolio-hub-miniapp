@@ -598,8 +598,88 @@
     return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
 
-  function renderTotalSumText(el, lo, hi, sign) {
-    el.innerHTML = formatNumber(lo) + "–" + formatNumber(hi) + "<small>" + sign + "</small>";
+  function createOdoDigit(initialDigit) {
+    var wrap = document.createElement("span");
+    wrap.className = "odo-digit";
+    var reel = document.createElement("span");
+    reel.className = "odo-reel";
+    for (var d = 0; d <= 9; d++) {
+      var cell = document.createElement("span");
+      cell.textContent = String(d);
+      reel.appendChild(cell);
+    }
+    reel.style.transform = "translate3d(0, " + (-initialDigit * 10) + "%, 0)";
+    wrap.appendChild(reel);
+    wrap.dataset.digit = String(initialDigit);
+    return wrap;
+  }
+
+  function updateOdoNumber(container, formattedStr, shouldAnimate) {
+    var chars = String(formattedStr).split("");
+    var oldDigits = Array.prototype.slice.call(container.querySelectorAll(".odo-digit"));
+    var oldFromRight = oldDigits.slice().reverse();
+
+    var digitTotal = 0;
+    for (var i = 0; i < chars.length; i++) {
+      if (chars[i] >= "0" && chars[i] <= "9") digitTotal++;
+    }
+
+    var frag = document.createDocumentFragment();
+    var pendingUpdates = [];
+    var seenDigits = 0;
+
+    for (var j = 0; j < chars.length; j++) {
+      var ch = chars[j];
+      if (ch >= "0" && ch <= "9") {
+        var targetDigit = Number(ch);
+        var posFromRight = digitTotal - 1 - seenDigits;
+        seenDigits++;
+
+        var node = oldFromRight[posFromRight];
+        if (!node) {
+          node = createOdoDigit(shouldAnimate ? 0 : targetDigit);
+        }
+        frag.appendChild(node);
+        pendingUpdates.push({
+          node: node,
+          targetDigit: targetDigit,
+          posFromRight: posFromRight
+        });
+      } else {
+        var chSpan = document.createElement("span");
+        chSpan.className = "odo-char";
+        chSpan.textContent = ch;
+        frag.appendChild(chSpan);
+      }
+    }
+
+    container.innerHTML = "";
+    container.appendChild(frag);
+
+    if (!shouldAnimate) {
+      pendingUpdates.forEach(function (u) {
+        var reel = u.node.firstChild;
+        reel.style.transition = "none";
+        reel.style.transitionDelay = "0ms";
+        reel.style.transform = "translate3d(0, " + (-u.targetDigit * 10) + "%, 0)";
+        u.node.dataset.digit = String(u.targetDigit);
+      });
+      void container.offsetWidth;
+      pendingUpdates.forEach(function (u) {
+        u.node.firstChild.style.transition = "";
+      });
+      return;
+    }
+
+    void container.offsetWidth;
+
+    pendingUpdates.forEach(function (u) {
+      var reel = u.node.firstChild;
+      reel.style.transition = "";
+      reel.style.transitionDelay = (u.posFromRight * 26) + "ms";
+      reel.style.transform = "translate3d(0, " + (-u.targetDigit * 10) + "%, 0)";
+      u.node.dataset.digit = String(u.targetDigit);
+    });
   }
 
   function animateTotalSum(targetLo, targetHi, sign) {
@@ -611,36 +691,30 @@
       state.totalAnimId = null;
     }
 
+    el.setAttribute("aria-label", formatNumber(targetLo) + "–" + formatNumber(targetHi) + " " + sign);
+
+    var loWrap = el.querySelector('[data-odo="lo"]');
+    var hiWrap = el.querySelector('[data-odo="hi"]');
+    var signEl = el.querySelector("small");
+    if (!loWrap || !hiWrap || !signEl) {
+      el.innerHTML =
+        '<span class="odo-num" data-odo="lo" aria-hidden="true"></span>' +
+        '<span class="odo-sep" aria-hidden="true">–</span>' +
+        '<span class="odo-num" data-odo="hi" aria-hidden="true"></span>' +
+        '<small aria-hidden="true"></small>';
+      loWrap = el.querySelector('[data-odo="lo"]');
+      hiWrap = el.querySelector('[data-odo="hi"]');
+      signEl = el.querySelector("small");
+    }
+    signEl.textContent = sign;
+
     var prev = state.displayedTotal;
-    if (!prev || prev.sign !== sign || prefersReducedMotion() || (prev.lo === targetLo && prev.hi === targetHi)) {
-      state.displayedTotal = { lo: targetLo, hi: targetHi, sign: sign };
-      renderTotalSumText(el, targetLo, targetHi, sign);
-      return;
-    }
+    var shouldAnimate = !!(prev && prev.sign === sign && !prefersReducedMotion() && (prev.lo !== targetLo || prev.hi !== targetHi));
 
-    var startLo = prev.lo;
-    var startHi = prev.hi;
-    var duration = 140;
-    var startTs = null;
+    updateOdoNumber(loWrap, formatNumber(targetLo), shouldAnimate);
+    updateOdoNumber(hiWrap, formatNumber(targetHi), shouldAnimate);
 
-    function tick(ts) {
-      if (startTs === null) startTs = ts;
-      var t = Math.min(1, (ts - startTs) / duration);
-      var eased = 1 - Math.pow(1 - t, 3);
-      var curLo = Math.round(startLo + (targetLo - startLo) * eased);
-      var curHi = Math.round(startHi + (targetHi - startHi) * eased);
-      state.displayedTotal = { lo: curLo, hi: curHi, sign: sign };
-      renderTotalSumText(el, curLo, curHi, sign);
-      if (t < 1) {
-        state.totalAnimId = requestAnimationFrame(tick);
-      } else {
-        state.totalAnimId = null;
-        state.displayedTotal = { lo: targetLo, hi: targetHi, sign: sign };
-        renderTotalSumText(el, targetLo, targetHi, sign);
-      }
-    }
-
-    state.totalAnimId = requestAnimationFrame(tick);
+    state.displayedTotal = { lo: targetLo, hi: targetHi, sign: sign };
   }
 
   function syncCalcNoteVisibility() {
@@ -694,6 +768,7 @@
     if (state.tab === "calc" && !state.activeCaseId) {
       syncChromeButtons();
     }
+    updateCatContext();
   }
 
   function formatServicePrice(srv) {
@@ -1153,6 +1228,7 @@
     }
 
     syncChromeButtons();
+    updateCatContext();
   }
 
   /* ---------- События ---------- */
@@ -1170,6 +1246,7 @@
         TG.haptic("select");
         syncShelvesUI();
         renderCases();
+        updateCatContext();
       });
     });
 
@@ -1382,6 +1459,183 @@
         }
       }
     });
+
+    var catBtn = $("#catBtn");
+    if (catBtn) {
+      catBtn.addEventListener("click", petCat);
+    }
+    document.addEventListener("pointerdown", function (e) {
+      if (e.target && e.target.closest("#catBtn")) return;
+      wakeCat();
+    }, { passive: true });
+    window.addEventListener("scroll", onCatScroll, { passive: true });
+    document.addEventListener("visibilitychange", onCatVisibilityChange);
+  }
+
+  /* ---------- Кот-компаньон ---------- */
+  var catState = {
+    sleepTimer: null,
+    purrTimer: null,
+    blinkTimer: null,
+    twitchTimer: null,
+    bubbleTimer: null,
+    scrollTimer: null,
+    purrIdx: 0,
+    petCount: 0,
+    purring: false,
+    asleep: false,
+    wasUrgent: false,
+    scrollDy: 0
+  };
+
+  var PURR_LINES = [
+    "Мур · готов к проекту",
+    "Ещё погладь — код станет чище",
+    "Спокойный режим · без спешки"
+  ];
+
+  function applyCatGaze(gx, gy) {
+    var l = $("#catPupilL");
+    var r = $("#catPupilR");
+    var tf = "translate(" + gx + "px, " + gy + "px)";
+    if (l) l.style.transform = tf;
+    if (r) r.style.transform = tf;
+  }
+
+  function showCatBubble(text, ms) {
+    var caption = $("#catCaption");
+    if (!caption) return;
+    caption.textContent = text;
+    caption.classList.add("is-visible");
+    clearTimeout(catState.bubbleTimer);
+    catState.bubbleTimer = setTimeout(function () {
+      caption.classList.remove("is-visible");
+    }, ms || 2200);
+  }
+
+  function updateCatContext() {
+    var wrap = $("#catCompanion");
+    var btn = $("#catBtn");
+    if (!wrap || !btn) return;
+
+    wrap.hidden = !!state.activeCaseId;
+
+    var urgentOn = !!(state.tab === "calc" && state.calc.mods.urgent);
+    btn.classList.toggle("is-shocked", urgentOn);
+
+    var gx = 0;
+    var gy = 0.2 + catState.scrollDy;
+    if (urgentOn) {
+      gx = 0;
+      gy = 0;
+    } else if (state.tab === "works") {
+      gx = state.shelf === "special" ? 1.1 : (state.shelf === "video" ? 0 : -1.1);
+    } else if (state.tab === "calc") {
+      gx = -0.6;
+      gy = 0.3 + catState.scrollDy;
+    } else {
+      gx = -1.1;
+    }
+    gy = Math.min(1.0, Math.max(-0.5, gy));
+    applyCatGaze(gx, gy);
+
+    if (urgentOn && !catState.wasUrgent) {
+      showCatBubble("Ого, срочный запуск!", 2400);
+    }
+    catState.wasUrgent = urgentOn;
+  }
+
+  function onCatScroll() {
+    var btn = $("#catBtn");
+    if (!btn || state.activeCaseId) return;
+    var nextDy = Math.min(0.8, (window.scrollY || 0) / 300);
+    if (Math.abs(nextDy - catState.scrollDy) >= 0.1) {
+      catState.scrollDy = nextDy;
+      updateCatContext();
+    }
+    btn.classList.add("is-scrolling");
+    clearTimeout(catState.scrollTimer);
+    catState.scrollTimer = setTimeout(function () {
+      btn.classList.remove("is-scrolling");
+    }, 260);
+  }
+
+  function wakeCat() {
+    var btn = $("#catBtn");
+    if (!btn) return;
+    var wasAsleep = catState.asleep;
+    catState.asleep = false;
+    btn.classList.remove("is-asleep");
+    clearTimeout(catState.sleepTimer);
+    if (wasAsleep) updateCatContext();
+    if (document.hidden) return;
+    catState.sleepTimer = setTimeout(function () {
+      catState.asleep = true;
+      btn.classList.add("is-asleep");
+    }, 12000);
+  }
+
+  function petCat() {
+    var btn = $("#catBtn");
+    if (!btn) return;
+    wakeCat();
+    catState.petCount += 1;
+    catState.purring = true;
+    btn.classList.add("is-purring");
+    if (catState.petCount % 5 === 0) {
+      TG.haptic("soft");
+      setTimeout(function () { TG.haptic("soft"); }, 110);
+      showCatBubble("Ладно, вы точно наш человек", 2500);
+    } else {
+      TG.haptic("soft");
+      showCatBubble(PURR_LINES[catState.purrIdx % PURR_LINES.length], 2000);
+      catState.purrIdx += 1;
+    }
+    clearTimeout(catState.purrTimer);
+    catState.purrTimer = setTimeout(function () {
+      catState.purring = false;
+      btn.classList.remove("is-purring");
+      updateCatContext();
+    }, 1700);
+  }
+
+  function scheduleCatBlink() {
+    clearTimeout(catState.blinkTimer);
+    if (document.hidden) return;
+    catState.blinkTimer = setTimeout(function () {
+      var btn = $("#catBtn");
+      if (btn && !catState.asleep && !catState.purring && !document.hidden && !prefersReducedMotion()) {
+        btn.classList.add("is-blinking");
+        setTimeout(function () { btn.classList.remove("is-blinking"); }, 140);
+      }
+      scheduleCatBlink();
+    }, 4200 + Math.random() * 2400);
+  }
+
+  function scheduleCatTwitch() {
+    clearTimeout(catState.twitchTimer);
+    if (document.hidden) return;
+    catState.twitchTimer = setTimeout(function () {
+      var btn = $("#catBtn");
+      if (btn && !catState.asleep && !catState.purring && !document.hidden && !prefersReducedMotion()) {
+        var cls = Math.random() < 0.5 ? "is-twitch-l" : "is-twitch-r";
+        btn.classList.add(cls);
+        setTimeout(function () { btn.classList.remove(cls); }, 280);
+      }
+      scheduleCatTwitch();
+    }, 7500 + Math.random() * 4000);
+  }
+
+  function onCatVisibilityChange() {
+    if (document.hidden) {
+      clearTimeout(catState.sleepTimer);
+      clearTimeout(catState.blinkTimer);
+      clearTimeout(catState.twitchTimer);
+    } else {
+      wakeCat();
+      scheduleCatBlink();
+      scheduleCatTwitch();
+    }
   }
 
   function boot() {
@@ -1391,6 +1645,9 @@
     renderLightbox();
     bindEvents();
     renderView();
+    wakeCat();
+    scheduleCatBlink();
+    scheduleCatTwitch();
     window.addEventListener("resize", syncTabIndicator);
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(syncTabIndicator).catch(function () {});
