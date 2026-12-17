@@ -7,6 +7,10 @@
   var $ = function (sel, ctx) { return (ctx || document).querySelector(sel); };
   var $$ = function (sel, ctx) { return Array.prototype.slice.call((ctx || document).querySelectorAll(sel)); };
 
+  var ICON_CHEV = '<svg class="chev" width="7" height="12" viewBox="0 0 7 12" fill="none" aria-hidden="true"><path d="M1 1l5 5-5 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var ICON_BACK = '<svg width="9" height="15" viewBox="0 0 9 15" fill="none" aria-hidden="true"><path d="M7.5 1.5L1.5 7.5l6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var ICON_OUT = '<svg class="chev" width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M2.5 7.5l5-5M3.5 2.5h4v4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
   function escapeHtml(str) {
     return String(str || "")
       .replace(/&/g, "&amp;")
@@ -16,20 +20,6 @@
       .replace(/'/g, "&#39;");
   }
 
-  function loadSavedCurrency() {
-    try {
-      var val = localStorage.getItem("portfolio-currency");
-      if (val === "BYN" || val === "RUB") return val;
-    } catch (e) {}
-    return "BYN";
-  }
-
-  function saveCurrency(cur) {
-    try {
-      localStorage.setItem("portfolio-currency", cur);
-    } catch (e) {}
-  }
-
   var state = {
     tab: "works",
     audience: "business",
@@ -37,7 +27,7 @@
     activeCaseId: null,
     returnTab: "works",
     calcReturn: null,
-    currency: loadSavedCurrency(),
+    currency: "USD",
     scrollByTab: {},
     lastPanelKey: "",
     calcChipsReady: false,
@@ -74,12 +64,6 @@
     var aud = TG.getQueryParam("audience").trim().toLowerCase();
     if (aud === "psy" || aud === "business") {
       state.audience = aud;
-    }
-
-    var cur = (TG.getQueryParam("currency") || TG.getQueryParam("cur")).trim().toUpperCase();
-    if (cur === "BYN" || cur === "RUB") {
-      state.currency = cur;
-      saveCurrency(cur);
     }
 
     var tab = TG.getQueryParam("tab").trim().toLowerCase();
@@ -127,24 +111,13 @@
   }
 
   function syncCurrencyUI() {
-    $$("[data-cur]").forEach(function (btn) {
-      btn.setAttribute("aria-pressed", String(btn.getAttribute("data-cur") === state.currency));
-    });
     var totalCurLabel = $("#totalCurLabel");
-    if (totalCurLabel) totalCurLabel.textContent = state.currency;
+    if (totalCurLabel) totalCurLabel.textContent = "USD";
   }
 
   function syncHeroAndAudience() {
     var titleEl = $("#tab-works-heading");
     if (titleEl && CFG.heroTitle) titleEl.textContent = CFG.heroTitle;
-
-    var metaEl = $("#heroMetaText");
-    if (metaEl) {
-      var count = CFG.cases.length;
-      metaEl.textContent = state.audience === "psy"
-        ? "АЛЕКСЕЙ · ДЛЯ ПСИХОЛОГОВ · " + count + " ПРОЕКТОВ"
-        : "АЛЕКСЕЙ · МИНСК · " + count + " ПРОЕКТОВ";
-    }
   }
 
   function syncShelvesUI() {
@@ -159,13 +132,33 @@
   }
 
   function buildSchematicSvg(caseId) {
+    if (caseId === "psyshop") {
+      return (
+        '<svg viewBox="0 0 40 40" fill="none" aria-hidden="true">' +
+          '<rect x="6" y="8" width="28" height="24" rx="4" stroke="currentColor" stroke-width="1.3" opacity="0.45"/>' +
+          '<path d="M6 14H34" stroke="currentColor" stroke-width="1.2" opacity="0.35"/>' +
+          '<path d="M12 21H22" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>' +
+          '<path d="M12 25.5H18" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" opacity="0.65"/>' +
+          '<circle cx="27" cy="23.5" r="3" fill="var(--signal)"/>' +
+        '</svg>'
+      );
+    }
+    if (caseId === "ai_video") {
+      return (
+        '<svg viewBox="0 0 40 40" fill="none" aria-hidden="true">' +
+          '<rect x="12" y="6" width="16" height="28" rx="3.5" stroke="currentColor" stroke-width="1.4"/>' +
+          '<path d="M18 16.5L24.5 20L18 23.5V16.5Z" fill="var(--signal)"/>' +
+          '<path d="M16 29H24" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" opacity="0.5"/>' +
+        '</svg>'
+      );
+    }
     if (caseId === "aptechka") {
       return (
         '<svg viewBox="0 0 40 40" fill="none" aria-hidden="true">' +
           '<circle cx="20" cy="20" r="14" stroke="currentColor" stroke-width="1.3" stroke-dasharray="2.5 2.5" opacity="0.5"/>' +
           '<path d="M20 6A14 14 0 1 1 8.2 27.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>' +
           '<circle cx="20" cy="6" r="2.2" fill="var(--signal)"/>' +
-          '<text x="20" y="22.5" text-anchor="middle" fill="currentColor" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="500">04:00</text>' +
+          '<text x="20" y="22.5" text-anchor="middle" fill="currentColor" font-family="-apple-system, system-ui, sans-serif" font-size="8.5" font-weight="500">04:00</text>' +
         '</svg>'
       );
     }
@@ -176,17 +169,6 @@
           '<path d="M6 27L13 24L20 25L27 16L33 11" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>' +
           '<circle cx="33" cy="11" r="2.6" fill="var(--signal)"/>' +
           '<path d="M6 27L13 24L20 25L27 16L33 11V31H6V27Z" fill="currentColor" opacity="0.08"/>' +
-        '</svg>'
-      );
-    }
-    if (caseId === "ai_bot") {
-      return (
-        '<svg viewBox="0 0 40 40" fill="none" aria-hidden="true">' +
-          '<rect x="6" y="8" width="18" height="9" rx="3" stroke="currentColor" stroke-width="1.4"/>' +
-          '<path d="M10 12.5H19" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" opacity="0.65"/>' +
-          '<rect x="13" y="21" width="21" height="11" rx="3" fill="currentColor"/>' +
-          '<circle cx="18" cy="26.5" r="1.5" fill="var(--signal)"/>' +
-          '<path d="M22 26.5H30" stroke="var(--bg)" stroke-width="1.4" stroke-linecap="round"/>' +
         '</svg>'
       );
     }
@@ -324,6 +306,7 @@
       var track = $(".gallery", wrap);
       var dots = $$(".gallery-dot", wrap);
       if (!track || dots.length < 2) return;
+      var lastIdx = 0;
       track.addEventListener("scroll", function () {
         var maxScroll = track.scrollWidth - track.clientWidth;
         var idx = 0;
@@ -331,6 +314,7 @@
           var ratio = Math.max(0, Math.min(1, track.scrollLeft / maxScroll));
           idx = Math.round(ratio * (dots.length - 1));
         }
+        if (idx !== lastIdx) { lastIdx = idx; TG.haptic("select"); }
         dots.forEach(function (dot, i) {
           dot.classList.toggle("is-active", i === idx);
         });
@@ -341,12 +325,9 @@
   function formatCaseMeta(c) {
     if (c.cardMeta) return c.cardMeta;
     var t = CFG.calculator.types.filter(function (it) { return it.id === c.calcType; })[0];
-    if (!t) return c.category || "";
-    var key = state.currency === "BYN" ? "byn" : "rub";
-    var sign = state.currency === "BYN" ? "BYN" : "₽";
-    var step = state.currency === "BYN" ? 10 : 500;
-    var lo = roundTo(t[key][0] * getPriceMultiplier(), step);
-    return "от " + formatNumber(lo) + " " + sign + " · " + t.days[0] + "–" + t.days[1] + " дн.";
+    if (!t || !t.usd) return c.category || "";
+    var lo = roundTo(t.usd[0] * getPriceMultiplier(), 5);
+    return "от " + formatNumber(lo) + " $ · " + t.days[0] + "–" + t.days[1] + " дн.";
   }
 
   function buildFeaturedCaseHtml(c, prioritizeFirst) {
@@ -354,7 +335,7 @@
     var tagCls = c.live ? "tag tag-live" : "tag";
     var badgeText = c.shortStatus || c.statusLabel;
     var liveLinkHtml = c.liveUrl
-      ? '<button type="button" class="case-link" data-live-url="' + escapeHtml(c.liveUrl) + '">Демо ↗</button>'
+      ? '<button type="button" class="case-link" data-live-url="' + escapeHtml(c.liveUrl) + '">Демо' + ICON_OUT + '</button>'
       : '';
 
     return (
@@ -362,7 +343,6 @@
         mediaHtml +
         '<div class="feat-body">' +
           '<div class="feat-meta-row">' +
-            '<span class="feat-idx">№ ' + escapeHtml(c.num) + '</span>' +
             '<span>' + escapeHtml(c.category) + '</span>' +
             '<span class="' + tagCls + '">' + escapeHtml(badgeText) + '</span>' +
           '</div>' +
@@ -372,7 +352,7 @@
             '<span class="case-meta">' + escapeHtml(formatCaseMeta(c)) + '</span>' +
             '<div class="case-foot-right">' +
               liveLinkHtml +
-              '<span class="case-open-hint">Открыть →</span>' +
+              '<span class="case-open-hint">Открыть' + ICON_CHEV + '</span>' +
             '</div>' +
           '</div>' +
         '</div>' +
@@ -387,8 +367,6 @@
         '<div class="idx-thumb">' + buildSchematicSvg(c.case_id) + '</div>' +
         '<div class="idx-main">' +
           '<div class="idx-kicker">' +
-            '<span class="idx-num">№ ' + escapeHtml(c.num) + '</span>' +
-            '<span>·</span>' +
             '<span>' + escapeHtml(c.category) + '</span>' +
             '<span>·</span>' +
             '<span class="idx-status">' + escapeHtml(badgeText) + '</span>' +
@@ -397,7 +375,7 @@
           '<p class="idx-sub">' + escapeHtml(c.subtitle) + '</p>' +
           '<div class="idx-meta">' + escapeHtml(formatCaseMeta(c)) + '</div>' +
         '</div>' +
-        '<span class="idx-arrow" aria-hidden="true">→</span>' +
+        '<span class="idx-arrow" aria-hidden="true">' + ICON_CHEV + '</span>' +
       '</div>'
     );
   }
@@ -415,26 +393,10 @@
       });
     }
 
-    var featuredHtml = [];
-    var indexRowsHtml = [];
-    var prioritizedUsed = false;
-
-    items.forEach(function (c) {
-      var hasReadyMedia = getReadyMediaCounts(c.media).total > 0;
-      if (hasReadyMedia) {
-        featuredHtml.push(buildFeaturedCaseHtml(c, !prioritizedUsed));
-        prioritizedUsed = true;
-      } else {
-        indexRowsHtml.push(buildIndexRowHtml(c));
-      }
-    });
-
-    var out = featuredHtml.join("");
-    if (indexRowsHtml.length) {
-      out += '<div class="case-index-list">' + indexRowsHtml.join("") + '</div>';
-    }
-
-    listEl.innerHTML = out;
+    var indexRowsHtml = items.map(buildIndexRowHtml);
+    listEl.innerHTML = indexRowsHtml.length
+      ? '<div class="case-index-list">' + indexRowsHtml.join("") + '</div>'
+      : "";
     bindMediaEnhancements(listEl);
   }
 
@@ -475,12 +437,10 @@
     el.innerHTML =
       '<div class="detail-wrap">' +
         '<div class="back-bar">' +
-          '<button type="button" class="back-btn" id="detailBackBtn">← К списку работ</button>' +
-          '<span class="sec-kicker">Кейс № ' + escapeHtml(c.num) + '</span>' +
+          '<button type="button" class="back-btn" id="detailBackBtn">' + ICON_BACK + 'Работы</button>' +
         '</div>' +
         '<article class="case-card">' +
           '<div class="case-head">' +
-            '<span class="case-idx">№ ' + escapeHtml(c.num) + '</span>' +
             '<span>' + escapeHtml(c.category) + '</span>' +
             '<span class="' + tagCls + '">' + escapeHtml(badgeText) + '</span>' +
           '</div>' +
@@ -575,9 +535,8 @@
 
   function computeEstimate() {
     var t = currentCalcType();
-    var key = state.currency === "BYN" ? "byn" : "rub";
-    var lo = t[key][0];
-    var hi = t[key][1];
+    var lo = t.usd[0];
+    var hi = t.usd[1];
     var d0 = t.days[0];
     var d1 = t.days[1];
     var parts = [t.what];
@@ -587,17 +546,17 @@
       if (!state.calc.mods[m.id]) return;
       modLabels.push(m.label);
       if (m.mult) return;
-      lo += m[key][0];
-      hi += m[key][1];
+      lo += m.usd[0];
+      hi += m.usd[1];
       d0 += m.days[0];
       d1 += m.days[1];
       parts.push(m.what);
     });
 
     var mat = CFG.calculator.materials.filter(function (m) { return m.id === state.calc.mat; })[0] || CFG.calculator.materials[0];
-    if (mat.byn) {
-      lo += mat[key][0];
-      hi += mat[key][1];
+    if (mat.usd) {
+      lo += mat.usd[0];
+      hi += mat.usd[1];
       d0 += mat.days[0];
       d1 += mat.days[1];
       parts.push(mat.what);
@@ -615,14 +574,13 @@
     lo *= globalMult;
     hi *= globalMult;
 
-    var step = state.currency === "BYN" ? 10 : 500;
-    lo = roundTo(lo, step);
-    hi = roundTo(hi, step);
+    lo = roundTo(lo, 5);
+    hi = roundTo(hi, 5);
 
     return {
       typeId: t.id,
       projectType: t.label,
-      currency: state.currency,
+      currency: "USD",
       moduleIds: Object.keys(state.calc.mods).filter(function (id) { return !!state.calc.mods[id]; }),
       modules: modLabels,
       matId: mat.id,
@@ -726,7 +684,7 @@
     syncCalcNoteVisibility();
 
     var est = computeEstimate();
-    var sign = est.currency === "BYN" ? "BYN" : "₽";
+    var sign = "$";
     animateTotalSum(est.priceMin, est.priceMax, sign);
     $("#totalDays").textContent = (est.daysMin === est.daysMax ? est.daysMin : est.daysMin + "–" + est.daysMax) + " " + plural(est.daysMax, ["рабочий день", "рабочих дня", "рабочих дней"]);
     var summary = est.parts.join(", ");
@@ -738,16 +696,13 @@
     }
   }
 
-  function formatServicePrice(srv, currency) {
-    var curKey = currency === "BYN" ? "byn" : "rub";
-    var sign = currency === "BYN" ? "BYN" : "₽";
-    var range = srv[curKey];
+  function formatServicePrice(srv) {
+    var range = srv.usd;
     if (Array.isArray(range)) {
       var mult = getPriceMultiplier();
-      var step = currency === "BYN" ? 10 : 500;
-      var lo = roundTo(range[0] * mult, step);
-      var hi = roundTo(range[1] * mult, step);
-      return (srv.pricePrefix || "") + formatNumber(lo) + "–" + formatNumber(hi) + " " + sign + (srv.priceSuffix || "");
+      var lo = roundTo(range[0] * mult, 5);
+      var hi = roundTo(range[1] * mult, 5);
+      return (srv.pricePrefix || "") + formatNumber(lo) + "–" + formatNumber(hi) + " $" + (srv.priceSuffix || "");
     }
     return String(range || "");
   }
@@ -758,10 +713,10 @@
 
     var extras = CFG.services.filter(function (srv) { return !srv.fromCalcType; });
     listEl.innerHTML = extras.map(function (srv) {
-      var priceText = formatServicePrice(srv, state.currency);
+      var priceText = formatServicePrice(srv);
       var actionHtml = srv.id === "entry"
-        ? '<button type="button" class="service-row-action" data-srv-audit>Записаться на разбор →</button>'
-        : '<button type="button" class="service-row-action" data-srv-order>Обсудить поддержку в боте →</button>';
+        ? '<button type="button" class="service-row-action" data-srv-order><span>Обсудить задачу в боте</span>' + ICON_CHEV + '</button>'
+        : '<button type="button" class="service-row-action" data-srv-order><span>Обсудить поддержку в боте</span>' + ICON_CHEV + '</button>';
 
       return (
         '<article class="service-row">' +
@@ -820,13 +775,6 @@
       }).join("");
     }
 
-    var boundEl = $("#boundariesList");
-    if (boundEl) {
-      boundEl.innerHTML = CFG.approach.notWorkingWith.map(function (b) {
-        return "<li>" + escapeHtml(b) + "</li>";
-      }).join("");
-    }
-
     var auditFields = $("#auditFields");
     var auditBtn = $("#auditSubmitBtn");
     var canSend = TG.canUseSendData();
@@ -857,22 +805,25 @@
     TG.sendPayload(payload, "case_" + c.case_id, summary);
   }
 
+  function showStatusToast() {
+    var s = CFG.aboutMe && CFG.aboutMe.status;
+    if (s) TG.showToast(s);
+  }
+
   function buildCalcStartParam(est) {
     var typeCodes = {
       "site-bot": "sb",
-      "ai-bot": "ab",
+      bot: "bt",
       miniapp: "ma",
       landing: "ld",
       "ai-video": "av"
     };
     var modLetters = {
-      ai: "a",
       crm: "c",
-      pay: "p",
       urgent: "u"
     };
     var tc = typeCodes[est.typeId] || "sb";
-    var cur = est.currency === "RUB" ? "R" : "B";
+    var cur = "U";
     var mods = (est.moduleIds || [])
       .map(function (id) { return modLetters[id] || ""; })
       .join("") || "0";
@@ -894,7 +845,7 @@
       days_max: est.daysMax,
       note: est.note
     };
-    var sign = est.currency === "BYN" ? "BYN" : "₽";
+    var sign = "$";
     var lines = [
       "Расчёт проекта:",
       "Задача: " + est.projectType,
@@ -904,6 +855,7 @@
     ];
     if (est.note) lines.push("Детали: " + est.note);
     TG.sendPayload(payload, buildCalcStartParam(est), lines.join("\n"));
+    showStatusToast();
   }
 
   function submitAudit() {
@@ -925,7 +877,7 @@
     var goal = (goalInput && goalInput.value ? goalInput.value : "").trim();
 
     if (link.length < 3) {
-      TG.haptic("light");
+      TG.haptic("warning");
       TG.showToast("Укажите ссылку на сайт, бот или @username (от 3 символов).");
       if (linkInput) linkInput.focus();
       return;
@@ -944,6 +896,7 @@
     var link = TG.buildDeepLink("order");
     if (link) {
       TG.haptic("light");
+      showStatusToast();
       TG.openTelegramLink(link);
       return;
     }
@@ -999,8 +952,8 @@
     renderLightbox();
     var closeBtn = $("#lightboxClose");
     if (closeBtn) closeBtn.focus({ preventScroll: true });
+    TG.haptic("soft");
     TG.setBackButton({ visible: true, onClick: closeLightbox });
-    TG.haptic("light");
   }
 
   function stepLightbox(delta) {
@@ -1121,9 +1074,8 @@
 
     if (state.tab === "calc") {
       var est = computeEstimate();
-      var sign = est.currency === "BYN" ? "BYN" : "₽";
       TG.setMainButton({
-        text: "Отправить расчёт · " + formatNumber(est.priceMin) + "–" + formatNumber(est.priceMax) + " " + sign,
+        text: "Отправить расчёт · " + formatNumber(est.priceMin) + "–" + formatNumber(est.priceMax) + " $",
         visible: true,
         onClick: submitCalculator
       });
@@ -1148,9 +1100,8 @@
       ind.style.opacity = "0";
       return;
     }
-    var x = activeBtn.offsetLeft;
-    var w = activeBtn.offsetWidth;
-    ind.style.transform = "translateX(" + x + "px) scaleX(" + w + ")";
+    var idx = $$("[data-tab]", tabsEl).indexOf(activeBtn);
+    ind.style.transform = "translateX(" + (idx * 100) + "%)";
     ind.style.opacity = "1";
   }
 
@@ -1213,17 +1164,6 @@
       });
     });
 
-    $$("[data-cur]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        state.currency = btn.getAttribute("data-cur");
-        saveCurrency(state.currency);
-        TG.haptic("select");
-        syncCurrencyUI();
-        if (state.tab === "works" && !state.activeCaseId) renderCases();
-        if (state.tab === "calc") renderCalculator();
-      });
-    });
-
     $$("[data-shelf]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         state.shelf = btn.getAttribute("data-shelf");
@@ -1237,6 +1177,22 @@
       var zoomEl = e.target.closest("[data-zoom-case]");
       if (zoomEl) {
         openLightbox(zoomEl.getAttribute("data-zoom-case"), zoomEl.getAttribute("data-zoom-idx"));
+        return;
+      }
+
+      var goCalc = e.target.closest("[data-go-calc]");
+      if (goCalc) {
+        TG.haptic("light");
+        switchTab("calc");
+        return;
+      }
+
+      var writeOwner = e.target.closest("[data-write-owner]");
+      if (writeOwner) {
+        TG.haptic("light");
+        showStatusToast();
+        if (CFG.ownerUsername) TG.openTelegramLink("https://t.me/" + String(CFG.ownerUsername).replace(/^@+/, ""));
+        else openOrderDeepLink();
         return;
       }
 

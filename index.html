@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru" data-theme="light">
+<html lang="ru" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -7,30 +7,30 @@
 <meta http-equiv="Cache-Control" content="no-store, max-age=0, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="theme-color" content="#F1F1EE">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0A0A0B">
 <title>Алексей — сайты, боты и Mini Apps</title>
 <!-- Telegram Web App SDK строго до собственных скриптов -->
-<script src="https://telegram.org/js/telegram-web-app.js?v=202612152306"></script>
+<script src="https://telegram.org/js/telegram-web-app.js?v=202612180151"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Onest:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="css/styles.css?v=202612152306">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&display=swap">
+<link rel="stylesheet" href="css/styles.css?v=202612180151">
 </head>
 <body>
 <div class="stage">
   <div class="app" id="app">
     <header class="chrome-bar">
       <nav class="tabs" id="mainTabs" role="tablist" aria-label="Разделы витрины">
+        <span class="tab-indicator" id="tabIndicator" aria-hidden="true"></span>
         <button type="button" class="tab-btn" role="tab" data-tab="works" aria-selected="true">Работы</button>
         <button type="button" class="tab-btn" role="tab" data-tab="calc" aria-selected="false">Цены</button>
         <button type="button" class="tab-btn" role="tab" data-tab="about" aria-selected="false">Подход</button>
-        <span class="tab-indicator" id="tabIndicator" aria-hidden="true"></span>
       </nav>
       <div class="top-actions">
-        <button type="button" class="icon-btn icon-sq" id="themeToggle" title="Переключить тему" aria-label="Переключить светлую или тёмную тему">◐</button>
-        <button type="button" class="icon-btn icon-sq" id="shareBtn" title="Поделиться визиткой" aria-label="Поделиться визиткой">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path d="M4.5 11.5L11.5 4.5M11.5 4.5H5.5M11.5 4.5V10.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"/>
+        <button type="button" class="icon-btn" id="shareBtn" title="Поделиться визиткой" aria-label="Поделиться визиткой">
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+            <path d="M9 2.5v8.5M5.8 5.5L9 2.3l3.2 3.2M4.5 8.5H4A1.5 1.5 0 0 0 2.5 10v4A1.5 1.5 0 0 0 4 15.5h10a1.5 1.5 0 0 0 1.5-1.5v-4A1.5 1.5 0 0 0 14 8.5h-.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
         </button>
       </div>
@@ -40,11 +40,11 @@
       <!-- Вкладка 1: Работы -->
       <section class="panel" id="panel-works" role="tabpanel" aria-labelledby="tab-works-heading">
         <div class="hero">
-          <div class="hero-meta" id="heroMeta">
-            <span class="alive-dot" aria-hidden="true"></span>
-            <span id="heroMetaText">АЛЕКСЕЙ · МИНСК · 7 ПРОЕКТОВ</span>
-          </div>
           <h1 class="hero-title" id="tab-works-heading">Сайты, боты и Mini Apps</h1>
+          <div class="hero-actions">
+            <button type="button" class="btn btn-primary" id="heroCalcBtn" data-go-calc>Рассчитать проект</button>
+            <button type="button" class="btn btn-ghost" id="heroWriteBtn" data-write-owner>Написать Алексею</button>
+          </div>
         </div>
 
         <div class="shelves" role="tablist" aria-label="Полки работ">
@@ -62,32 +62,31 @@
       <!-- Вкладка 2: Цены и расчёт -->
       <section class="panel" id="panel-calc" role="tabpanel" hidden>
         <div class="back-bar" id="calcBackBar" hidden>
-          <button type="button" class="back-btn" id="calcBackBtn">← Назад</button>
+          <button type="button" class="back-btn" id="calcBackBtn">
+            <svg width="9" height="15" viewBox="0 0 9 15" fill="none" aria-hidden="true"><path d="M7.5 1.5L1.5 7.5l6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Назад
+          </button>
         </div>
         <div class="sec-head">
           <div>
             <div class="sec-kicker">Предварительная смета</div>
             <h2 class="sec-title">Цены и расчёт</h2>
           </div>
-          <div class="cur-mini" role="group" aria-label="Валюта">
-            <button type="button" data-cur="BYN" aria-pressed="true">BYN</button>
-            <button type="button" data-cur="RUB" aria-pressed="false">RUB</button>
-          </div>
         </div>
 
         <fieldset class="calc-group">
           <legend><span class="step">01</span>Формат проекта</legend>
-          <div class="chips" id="typeChips"></div>
+          <div class="chips chips-grid" id="typeChips"></div>
         </fieldset>
 
         <fieldset class="calc-group">
           <legend><span class="step">02</span>Нужные модули</legend>
-          <div class="chips" id="modChips"></div>
+          <div class="chips chips-rows" id="modChips"></div>
         </fieldset>
 
         <fieldset class="calc-group">
           <legend><span class="step">03</span>Тексты и материалы</legend>
-          <div class="chips" id="matChips"></div>
+          <div class="chips chips-grid" id="matChips"></div>
         </fieldset>
 
         <fieldset class="calc-group" id="calcNoteGroup">
@@ -100,7 +99,7 @@
         <div class="total" aria-live="polite">
           <div class="total-top">
             <span>Чек-ориентир</span>
-            <span id="totalCurLabel">BYN</span>
+            <span id="totalCurLabel">USD</span>
           </div>
           <div class="total-sum" id="totalSum"></div>
           <div class="total-days" id="totalDays"></div>
@@ -117,34 +116,18 @@
           </div>
           <div class="service-sheet" id="extraServicesList"></div>
         </div>
-
-        <div class="block-box audit-offer">
-          <div class="block-kicker">Бесплатно · 5 минут</div>
-          <h3 class="block-title">Мини-разбор до старта</h3>
-          <p class="block-desc">Пришлите ссылку на сайт или бота — за 5 минут найду 2–3 точки роста без навязывания услуг.</p>
-          <div class="audit-actions">
-            <button type="button" class="btn btn-ghost" id="calcToAuditBtn">Перейти к мини-разбору</button>
-          </div>
-        </div>
       </section>
 
       <!-- Вкладка 3: Подход и мини-разбор -->
       <section class="panel" id="panel-about" role="tabpanel" hidden>
         <div class="sec-head">
           <div>
-            <div class="sec-kicker">Обо мне и процесс</div>
             <h2 class="sec-title">Как мы будем работать</h2>
           </div>
         </div>
 
         <div class="about-me" id="aboutMeBox" hidden></div>
         <ol class="steps-list" id="approachSteps"></ol>
-
-        <div class="block-box">
-          <div class="block-kicker">Честные границы</div>
-          <h3 class="block-title">С чем я НЕ работаю</h3>
-          <ul class="bullet-list" id="boundariesList"></ul>
-        </div>
 
         <div class="block-box" id="auditBox">
           <div class="block-kicker">Бесплатно · 5 минут</div>
@@ -182,22 +165,28 @@
 <div class="lightbox" id="lightbox" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Просмотр скриншота">
   <div class="lightbox-bar">
     <span class="lightbox-counter" id="lightboxCounter"></span>
-    <button type="button" class="lightbox-close" id="lightboxClose" aria-label="Закрыть">✕</button>
+    <button type="button" class="lightbox-close" id="lightboxClose" aria-label="Закрыть">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </button>
   </div>
   <div class="lightbox-stage" id="lightboxStage">
     <img class="lightbox-img" id="lightboxImg" alt="">
   </div>
   <div class="lightbox-foot">
-    <button type="button" class="lightbox-nav" id="lightboxPrev" aria-label="Предыдущий скриншот">←</button>
+    <button type="button" class="lightbox-nav" id="lightboxPrev" aria-label="Предыдущий скриншот">
+      <svg width="9" height="15" viewBox="0 0 9 15" fill="none" aria-hidden="true"><path d="M7.5 1.5L1.5 7.5l6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
     <span class="lightbox-cap" id="lightboxCap"></span>
-    <button type="button" class="lightbox-nav" id="lightboxNext" aria-label="Следующий скриншот">→</button>
+    <button type="button" class="lightbox-nav" id="lightboxNext" aria-label="Следующий скриншот">
+      <svg width="9" height="15" viewBox="0 0 9 15" fill="none" aria-hidden="true"><path d="M1.5 1.5l6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
   </div>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/config.js?v=202612152306"></script>
-<script src="js/telegram.js?v=202612152306"></script>
-<script src="js/app.js?v=202612152306"></script>
+<script src="js/config.js?v=202612180151"></script>
+<script src="js/telegram.js?v=202612180151"></script>
+<script src="js/app.js?v=202612180151"></script>
 </body>
 </html>

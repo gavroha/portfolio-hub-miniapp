@@ -38,12 +38,21 @@
     }, 3200);
   }
 
+  var lastHapticTs = 0;
+
   function haptic(kind) {
     if (!inTG || !tg.HapticFeedback) return;
+    var now = Date.now();
+    if (now - lastHapticTs < 60) return;
+    lastHapticTs = now;
     try {
-      if (kind === "select") tg.HapticFeedback.selectionChanged();
-      else if (kind === "success") tg.HapticFeedback.notificationOccurred("success");
-      else tg.HapticFeedback.impactOccurred("light");
+      var hf = tg.HapticFeedback;
+      if (kind === "select") hf.selectionChanged();
+      else if (kind === "success") hf.notificationOccurred("success");
+      else if (kind === "warning") hf.notificationOccurred("warning");
+      else if (kind === "error") hf.notificationOccurred("error");
+      else if (kind === "soft") hf.impactOccurred("soft");
+      else hf.impactOccurred("light");
     } catch (e) {}
   }
 
@@ -61,24 +70,9 @@
     return luma < 128;
   }
 
+  // Дизайн только тёмный: тема Telegram не переключает палитру.
   function detectInitialTheme() {
-    if (inTG) {
-      if (tg.colorScheme === "dark" || tg.colorScheme === "light") {
-        return tg.colorScheme;
-      }
-      if (tg.themeParams && tg.themeParams.bg_color) {
-        var dark = isDarkHex(tg.themeParams.bg_color);
-        if (dark !== null) return dark ? "dark" : "light";
-      }
-    }
-    try {
-      var saved = localStorage.getItem("portfolio-theme");
-      if (saved === "dark" || saved === "light") return saved;
-    } catch (e) {}
-    if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
-      return "dark";
-    }
-    return "light";
+    return "dark";
   }
 
   function cssVar(name) {
@@ -86,7 +80,7 @@
   }
 
   function applyTheme(theme, persist) {
-    var normalized = theme === "dark" ? "dark" : "light";
+    var normalized = "dark";
     root.setAttribute("data-theme", normalized);
 
     var themeBtn = document.getElementById("themeToggle");
@@ -96,9 +90,9 @@
       themeBtn.setAttribute("aria-label", label);
     }
 
-    var bg = cssVar("--bg") || (normalized === "dark" ? "#0B0B0A" : "#F1F1EE");
-    var accent = cssVar("--accent") || (normalized === "dark" ? "#F2F2EE" : "#0B0B0A");
-    var accentInk = cssVar("--accent-ink") || (normalized === "dark" ? "#0B0B0A" : "#FFFFFF");
+    var bg = cssVar("--bg") || "#0A0A0B";
+    var accent = cssVar("--accent") || "#2F74F0";
+    var accentInk = cssVar("--accent-ink") || "#FFFFFF";
 
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", bg);
